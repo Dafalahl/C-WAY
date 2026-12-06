@@ -1,0 +1,10 @@
+== 5x GET https://c-way.donateme.workers.dev/api/traffic
+run 1 | status: 200 | ttfb: 0.697894s | total: 0.709883s | ukuran: 17789 B
+   isi respons (maks 300 byte):
+{"logs":[{"id":359,"created_at":"2026-11-18T05:10:52.403687+00:00","node_id":"NODE-A","location":"Tikungan Buta C-WAY","distance_cm":17.3,"speed_kmh":0.5,"risk_score":55,"status":"WASPADA"},{"id":358,"created_at":"2026-11-18T05:10:44.453858+00:00","node_id":"NODE-A","location":"Tikungan Buta C-WAY",
+run 2 | status: 200 | ttfb: 0.559003s | total: 0.565650s | ukuran: 17789 B
+run 3 | status: 200 | ttfb: 0.228885s | total: 0.234948s | ukuran: 17789 B
+run 4 | status: 200 | ttfb: 0.384442s | total: 0.388897s | ukuran: 17789 B
+run 5 | status: 200 | ttfb: 0.585933s | total: 0.602206s | ukuran: 17789 B
+== header API
+HTTP/2 200 

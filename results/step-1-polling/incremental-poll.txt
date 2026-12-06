@@ -1,0 +1,5 @@
+poll 1 since_id=359: size=20 ttfb=0.327407s
+poll 2 since_id=359: size=20 ttfb=0.290815s
+poll 3 since_id=359: size=20 ttfb=0.380142s
+poll 4 since_id=359: size=20 ttfb=0.565020s
+poll 5 since_id=359: size=20 ttfb=0.282723s

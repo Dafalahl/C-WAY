@@ -1,0 +1,16 @@
+== mobile (median dari 5 run)
+first-contentful-paint:     972.546
+largest-contentful-paint:   2342.713
+total-blocking-time:        19
+cumulative-layout-shift:    0
+speed-index:                1773.650481820877
+server-response-time:       177
+performance (0-100):        98
+== desktop (median dari 5 run)
+first-contentful-paint:     319.456
+largest-contentful-paint:   764.906
+total-blocking-time:        0
+cumulative-layout-shift:    0.0008884031525259932
+speed-index:                817.2102922303559
+server-response-time:       96
+performance (0-100):        99

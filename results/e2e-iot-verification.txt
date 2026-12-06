@@ -1,0 +1,19 @@
+== Verifikasi End-to-End Hardware IoT (ESP32 NODE-A -> Supabase -> Cloudflare Workers) ==
+Waktu uji: 2026-12-06 10:25 - 10:27 WIB (03:25 - 03:27 UTC)
+
+1. Sebelum alat dinyalakan:
+   - Total baris di public.traffic_logs = 359 (baris terakhir id=359, 2026-11-18T05:10:52Z)
+
+2. Setelah ESP32 NODE-A dinyalakan:
+   - Data baru masuk real-time mulai id=360 (03:25:46Z) hingga id=370+ (03:27:03Z)
+   - Contoh baris baru yang terekam dari sensor LiDAR TFS20-L:
+     * id=360 | 03:25:46Z | dist=13.3 cm | speed=0.0 km/h | risk=15.0 | AMAN
+     * id=365 | 03:26:15Z | dist=9.8 cm  | speed=0.2 km/h | risk=55.0 | WASPADA
+     * id=366 | 03:26:20Z | dist=11.7 cm | speed=0.5 km/h | risk=55.0 | WASPADA
+     * id=368 | 03:26:42Z | dist=15.7 cm | speed=0.4 km/h | risk=55.0 | WASPADA
+     * id=370 | 03:27:03Z | dist=9.4 cm  | speed=0.0 km/h | risk=15.0 | AMAN
+
+3. Verifikasi Endpoint Optimized Cloudflare Workers (https://c-way.donateme.workers.dev):
+   - GET /api/traffic?since_id=359 -> HTTP 200, tepat mengembalikan 11 baris baru (id 360..370)
+   - GET /api/traffic?since_id=368 -> HTTP 200, tepat mengembalikan 2 baris terbaru (id 369..370) dengan kolom teroptimasi (tanpa node_id & location redundan).
+   - Kesimpulan: Seluruh rantai integrasi IoT -> Supabase -> Cloudflare Workers Edge -> Incremental Polling berjalan 100% normal tanpa regresi fungsi.
