@@ -18,6 +18,16 @@ function getSecretKey(): string {
 
 const TRAFFIC_COLUMNS = 'id,created_at,distance_cm,speed_kmh,risk_score,status';
 
+// Optimasi 4: Pola Cache-Aside singkat (TTL 2 detik) selaras interval polling klien
+// Menekan lonjakan query berulang ke Supabase Mumbai saat diakses banyak pengguna bersamaan
+interface ApiCacheEntry {
+  body: string;
+  expiresAt: number;
+}
+const API_CACHE_TTL_MS = 2000;
+const MAX_API_CACHE_KEYS = 32;
+const apiCache = new Map<string, ApiCacheEntry>();
+
 let cachedClient: ReturnType<typeof createClient> | null = null;
 let cachedClientKey = '';
 
@@ -41,6 +51,19 @@ export async function GET(request: Request) {
     // sehingga hanya baris baru yang dikembalikan (bukan 100 baris tiap kali).
     const sinceParam = new URL(request.url).searchParams.get('since_id');
     const sinceId = sinceParam !== null && /^\d+$/.test(sinceParam) ? Number(sinceParam) : null;
+    const cacheKey = sinceId !== null ? `since:${sinceId}` : 'full';
+    const now = Date.now();
+    const cached = apiCache.get(cacheKey);
+    if (cached && now < cached.expiresAt) {
+      return new NextResponse(cached.body, {
+        status: 200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'public, max-age=1, s-maxage=2, stale-while-revalidate=3',
+          'x-edge-cache': 'HIT',
+        },
+      });
+    }
 
     const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_URL).replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
     const key = getSecretKey();
@@ -65,7 +88,21 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: error.message, logs: [] }, { status: 500 });
     }
 
-    return NextResponse.json({ logs: data ?? [] });
+    const body = JSON.stringify({ logs: data ?? [] });
+    if (apiCache.size >= MAX_API_CACHE_KEYS) {
+      const oldestKey = apiCache.keys().next().value;
+      if (oldestKey !== undefined) apiCache.delete(oldestKey);
+    }
+    apiCache.set(cacheKey, { body, expiresAt: Date.now() + API_CACHE_TTL_MS });
+
+    return new NextResponse(body, {
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'public, max-age=1, s-maxage=2, stale-while-revalidate=3',
+        'x-edge-cache': 'MISS',
+      },
+    });
   } catch (err: unknown) {
     console.error('Server API exception:', err);
     const message = err instanceof Error ? err.message : 'Internal server error';
