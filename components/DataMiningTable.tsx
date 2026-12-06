@@ -17,7 +17,7 @@ export default function DataMiningTable({ logs }: DataMiningTableProps) {
     let csvContent = 'data:text/csv;charset=utf-8,ID,Waktu,Lokasi,Jarak_cm,Kecepatan_kmh,Skor_Risiko,Status\n';
     logs.forEach((r, idx) => {
       const time = r.created_at ? new Date(r.created_at).toLocaleString('id-ID') : '-';
-      const loc = r.location || 'Tikungan KM 14';
+      const loc = r.location || 'Tikungan Buta C-WAY';
       const dist = r.distance_cm ?? 0;
       const speed = r.speed_kmh ?? 0;
       const risk = r.risk_score ?? 0;

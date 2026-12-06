@@ -16,6 +16,25 @@ function getSecretKey(): string {
 
 
 
+const TRAFFIC_COLUMNS = 'id,created_at,distance_cm,speed_kmh,risk_score,status';
+
+let cachedClient: ReturnType<typeof createClient> | null = null;
+let cachedClientKey = '';
+
+function getServerSupabase(url: string, key: string) {
+  const cacheId = `${url}|${key}`;
+  if (!cachedClient || cachedClientKey !== cacheId) {
+    cachedClient = createClient(url, key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+    cachedClientKey = cacheId;
+  }
+  return cachedClient;
+}
+
 export async function GET(request: Request) {
   try {
     // Optimasi 1: polling inkremental. Klien mengirim ?since_id=<id terakhir>
@@ -30,16 +49,12 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Missing Supabase credentials' }, { status: 500 });
     }
 
-    const supabase = createClient(url, key, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+    const supabase = getServerSupabase(url, key);
 
+    // Optimasi 2: Field selection — hindari SELECT *, hanya ambil kolom yang dipakai UI
     let query = supabase
       .from('traffic_logs')
-      .select('*')
+      .select(TRAFFIC_COLUMNS)
       .order('created_at', { ascending: false })
       .limit(100);
     if (sinceId !== null) query = query.gt('id', sinceId);
@@ -51,8 +66,9 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ logs: data ?? [] });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error('Server API exception:', err);
-    return NextResponse.json({ error: err.message || 'Internal server error', logs: [] }, { status: 500 });
+    const message = err instanceof Error ? err.message : 'Internal server error';
+    return NextResponse.json({ error: message, logs: [] }, { status: 500 });
   }
 }
