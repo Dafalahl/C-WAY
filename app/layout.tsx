@@ -28,10 +28,22 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
-        <link rel="preconnect" href="https://mt0.google.com" crossOrigin="" />
-        <link rel="preconnect" href="https://mt1.google.com" crossOrigin="" />
-        <link rel="preconnect" href="https://mt2.google.com" crossOrigin="" />
-        <link rel="preconnect" href="https://mt3.google.com" crossOrigin="" />
+        <link rel="preconnect" href="https://mt0.google.com" />
+        <link rel="preconnect" href="https://mt1.google.com" />
+        <link rel="preconnect" href="https://mt2.google.com" />
+        <link rel="preconnect" href="https://mt3.google.com" />
+        <link
+          rel="preload"
+          as="image"
+          href="https://mt2.google.com/vt/lyrs=m&x=211330&y=136540&z=18"
+          fetchPriority="high"
+        />
+        <link
+          rel="preload"
+          as="image"
+          href="https://mt3.google.com/vt/lyrs=m&x=211331&y=136540&z=18"
+          fetchPriority="high"
+        />
       </head>
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">{children}</body>
     </html>

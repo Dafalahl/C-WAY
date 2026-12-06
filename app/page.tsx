@@ -4,17 +4,8 @@ import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { Database, MapPin, Gauge, ShieldAlert } from 'lucide-react';
 import { TrafficLog } from '@/lib/supabase';
+import CurveMap from '@/components/CurveMap';
 import DataMiningTable from '@/components/DataMiningTable';
-
-// Load map component dynamically on client-side only (anti-SSR window error)
-const CurveMap = dynamic(() => import('@/components/CurveMap'), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-[420px] bg-slate-100 animate-pulse rounded-lg flex items-center justify-center text-slate-400 text-xs">
-      Memuat peta tikungan aktif...
-    </div>
-  ),
-});
 
 // Optimasi 3: Code splitting & lazy loading Recharts (~300 KB) agar tidak memblokir main-thread saat initial load
 const DataMiningChart = dynamic(() => import('@/components/DataMiningChart'), {
