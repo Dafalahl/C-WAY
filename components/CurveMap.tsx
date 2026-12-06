@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import type { Map as LeafletMap } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+
+// Mulai unduh modul leaflet lebih awal di client tanpa menunggu mount berantai
+const leafletPromise = typeof window !== 'undefined' ? import('leaflet') : null;
 
 const ACTIVE_CURVE = {
   name: 'Tikungan Buta C-WAY',
@@ -10,7 +14,7 @@ const ACTIVE_CURVE = {
 
 export default function CurveMap() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<any>(null);
+  const mapInstanceRef = useRef<LeafletMap | null>(null);
 
   useEffect(() => {
     if (!mapContainerRef.current) return;
@@ -18,8 +22,8 @@ export default function CurveMap() {
 
     let isMounted = true;
 
-    // Load leaflet secara dinamis di client
-    import('leaflet').then((L) => {
+    // Gunakan promise modul leaflet yang sudah di-prefetch
+    (leafletPromise ?? import('leaflet')).then((L) => {
       if (!isMounted || !mapContainerRef.current) return;
 
       const map = L.map(mapContainerRef.current, {

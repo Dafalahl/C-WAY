@@ -5,7 +5,6 @@ import dynamic from 'next/dynamic';
 import { Database, MapPin, Gauge, ShieldAlert } from 'lucide-react';
 import { TrafficLog } from '@/lib/supabase';
 import DataMiningTable from '@/components/DataMiningTable';
-import DataMiningChart from '@/components/DataMiningChart';
 
 // Load map component dynamically on client-side only (anti-SSR window error)
 const CurveMap = dynamic(() => import('@/components/CurveMap'), {
@@ -17,9 +16,44 @@ const CurveMap = dynamic(() => import('@/components/CurveMap'), {
   ),
 });
 
+// Optimasi 3: Code splitting & lazy loading Recharts (~300 KB) agar tidak memblokir main-thread saat initial load
+const DataMiningChart = dynamic(() => import('@/components/DataMiningChart'), {
+  ssr: false,
+  loading: () => (
+    <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col h-[393px]">
+      <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 h-[49px]" />
+      <div className="p-5 h-[340px] w-full bg-slate-50 animate-pulse flex items-center justify-center text-slate-400 text-xs">
+        Memuat grafik analitik...
+      </div>
+    </div>
+  ),
+});
+
 export default function DashboardPage() {
   const [logs, setLogs] = useState<TrafficLog[]>([]);
   const [dbStatus, setDbStatus] = useState<'loading' | 'connected' | 'error'>('loading');
+  const [showChart, setShowChart] = useState(false);
+  const chartSectionRef = useRef<HTMLDivElement | null>(null);
+
+  // Lazy-mount komponen Recharts saat mendekati viewport (menghemat parse JS di mobile)
+  useEffect(() => {
+    const el = chartSectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setShowChart(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setShowChart(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   // Fetch data logs dari API Server Route (menghindari error Supabase key di browser)
   // Optimasi 1: polling inkremental (hanya baris baru sejak id terakhir)
@@ -190,8 +224,17 @@ export default function DashboardPage() {
 
         {/* ROW 3: ANALYTICS & DATA MINING */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5">
-            <DataMiningChart logs={logs} />
+          <div ref={chartSectionRef} className="lg:col-span-5">
+            {showChart ? (
+              <DataMiningChart logs={logs} />
+            ) : (
+              <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col h-[393px]">
+                <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 h-[49px]" />
+                <div className="p-5 h-[340px] w-full bg-slate-50 animate-pulse flex items-center justify-center text-slate-400 text-xs">
+                  Memuat grafik analitik...
+                </div>
+              </div>
+            )}
           </div>
           <div className="lg:col-span-7">
             <DataMiningTable logs={logs} />

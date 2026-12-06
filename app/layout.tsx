@@ -27,6 +27,12 @@ export default function RootLayout({
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <link rel="preconnect" href="https://mt0.google.com" crossOrigin="" />
+        <link rel="preconnect" href="https://mt1.google.com" crossOrigin="" />
+        <link rel="preconnect" href="https://mt2.google.com" crossOrigin="" />
+        <link rel="preconnect" href="https://mt3.google.com" crossOrigin="" />
+      </head>
       <body className="min-h-full flex flex-col bg-slate-50 text-slate-900">{children}</body>
     </html>
   );
