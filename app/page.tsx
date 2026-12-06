@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { Database, MapPin, Gauge, ShieldAlert } from 'lucide-react';
 import { TrafficLog } from '@/lib/supabase';
@@ -22,13 +22,31 @@ export default function DashboardPage() {
   const [dbStatus, setDbStatus] = useState<'loading' | 'connected' | 'error'>('loading');
 
   // Fetch data logs dari API Server Route (menghindari error Supabase key di browser)
+  // Optimasi 1: polling inkremental (hanya baris baru sejak id terakhir)
+  const lastIdRef = useRef<number | null>(null);
+
   const fetchLogs = async () => {
     try {
-      const res = await fetch('/api/traffic', { cache: 'no-store' });
+      const url =
+        lastIdRef.current !== null
+          ? `/api/traffic?since_id=${lastIdRef.current}`
+          : '/api/traffic';
+      const res = await fetch(url, { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         if (json.logs && Array.isArray(json.logs)) {
-          setLogs(json.logs);
+          const incoming = json.logs as TrafficLog[];
+          if (lastIdRef.current === null) {
+            setLogs(incoming);
+          } else if (incoming.length > 0) {
+            setLogs((prev) => {
+              const seen = new Set(prev.map((l) => l.id));
+              const fresh = incoming.filter((l) => !seen.has(l.id));
+              return [...fresh, ...prev].slice(0, 100);
+            });
+          }
+          const maxId = incoming.reduce((m, l) => Math.max(m, l.id ?? 0), lastIdRef.current ?? 0);
+          if (incoming.length > 0 || lastIdRef.current === null) lastIdRef.current = maxId;
           setDbStatus('connected');
           return;
         }
@@ -42,9 +60,31 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchLogs();
-    // Auto-refresh setiap 2 detik untuk data real-time saat ESP32 mengunggah log baru
-    const interval = setInterval(fetchLogs, 2000);
-    return () => clearInterval(interval);
+    // Auto-refresh setiap 2 detik; dihentikan saat tab tidak terlihat (Optimasi 1)
+    let interval: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      if (interval === null) interval = setInterval(fetchLogs, 2000);
+    };
+    const stop = () => {
+      if (interval !== null) {
+        clearInterval(interval);
+        interval = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        fetchLogs();
+        start();
+      }
+    };
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   // Perhitungan Ringkasan Data Mining

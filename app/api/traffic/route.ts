@@ -16,8 +16,13 @@ function getSecretKey(): string {
 
 
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
+    // Optimasi 1: polling inkremental. Klien mengirim ?since_id=<id terakhir>
+    // sehingga hanya baris baru yang dikembalikan (bukan 100 baris tiap kali).
+    const sinceParam = new URL(request.url).searchParams.get('since_id');
+    const sinceId = sinceParam !== null && /^\d+$/.test(sinceParam) ? Number(sinceParam) : null;
+
     const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || DEFAULT_URL).replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
     const key = getSecretKey();
 
@@ -32,11 +37,13 @@ export async function GET() {
       },
     });
 
-    const { data, error } = await supabase
+    let query = supabase
       .from('traffic_logs')
       .select('*')
       .order('created_at', { ascending: false })
       .limit(100);
+    if (sinceId !== null) query = query.gt('id', sinceId);
+    const { data, error } = await query;
 
     if (error) {
       console.error('Server API error fetching from Supabase:', error);
